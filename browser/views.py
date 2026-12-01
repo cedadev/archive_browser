@@ -3,10 +3,11 @@ from __future__ import unicode_literals
 
 import fnmatch
 from hashlib import sha1
+import re
 from typing import DefaultDict
 from django.conf import settings
 from django.contrib import messages
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render, HttpResponseRedirect
 from django.views.decorators.csrf import csrf_exempt
 from .lru_cache_expires import lru_cache_expires
@@ -517,6 +518,20 @@ def storage_types(request):
 def robots(request):
     return render(request, 'browser/robots.txt', content_type="text/plain")
 
+def glob_to_es_regex(glob_pattern):
+    # Escape regex special characters except glob chars
+    pattern = re.escape(glob_pattern)
+    print(pattern)
+
+    # Convert glob wildcards
+    pattern = pattern.replace(r'\*', '.*')
+    pattern = pattern.replace(r'\?', '.')
+    pattern = pattern.replace(r'\[', '[')
+    pattern = pattern.replace(r'\]', ']')
+    print(pattern)
+    return pattern
+
+
 def search(request, path="/"):
     #print("search...")
     q = ''
@@ -544,9 +559,10 @@ def search(request, path="/"):
 
     if "q" in request.GET and request.GET.get("q"):
         q = request.GET.get("q")
-        q_regex = fnmatch.translate(q)[4:-3]
+        q_regex = glob_to_es_regex(q)
     else:
         q_regex = None
+    print(f"searching for {q} in {path} with regex {q_regex}")
 
     if "item_type" in request.GET and request.GET.get("item_type"):
         item_type = request.GET.get("item_type")
@@ -560,6 +576,18 @@ def search(request, path="/"):
                           regex_date_before=before_regex_date,
                           item_type=item_type, size=10000))
 
+    
+    if "format" in request.GET: 
+        if request.GET.get("format") == "json":
+            return JsonResponse({"results": files}, json_dumps_params={"indent": 4})
+        elif request.GET.get("format") == "txt":
+            file_paths = [f["path"] for f in files]
+            return HttpResponse("\n".join(file_paths), content_type="text/plain")
+        elif request.GET.get("format") == "urls":
+            download_service = settings.THREDDS_SERVICE if not settings.USE_FTP else settings.FTP_SERVICE
+            urls = [f"{download_service}{f['path']}?download=1" for f in files]
+            return HttpResponse("\n".join(urls), content_type="text/plain")
+    
     return render(request, 'browser/search.html', {"q": q, "results": files, "path": path, "index_list": make_breadcrumbs(path),
                                                    "since_last_modified": since_last_modified, 
                                                    "before_last_modified": before_last_modified, 
