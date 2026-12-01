@@ -27,13 +27,13 @@
 <h2>Filename search</h2>
  <form>
 <div class="row">
-  <div class="form-floating mb-3 col-md-3">
+  <div class="form-floating mb-3 col-md-3" title="Filter by filename pattern. Use * as a wildcard, e.g. *.txt will match all files ending in .txt.">
   <label for="floatingInput1">Filename pattern</label>
   <input type="text" class="form-control" id="floatingInput1" placeholder="e.g *.txt" name="q" value="{{q|default_if_none:''}}">
 </div>
 
-<div class="mb-3 col-md-3">
-    item type: <select name="item_type" class="form-select">
+<div class="mb-3 col-md-3" title="Filter by item type.">
+    <label for="item_type_select">item type: </label><select id="item_type_select" name="item_type" class="form-select">
         <option value="" {% if item_type == "" %}selected{% endif %}>any</option>
         <option value="file" {% if item_type == "file" %}selected{% endif %}>file</option>
         <option value="dir" {% if item_type == "dir" %}selected{% endif %}>directory</option>
@@ -41,19 +41,30 @@
     </select>
 </div>
 
+<div class="mb-3 col-md-3" title="Filter by output format. The default is to return a web page with the results. 
+You can also choose to return a list of file paths or download URLs.">
+    Format: <select name="format" class="form-select">
+        <option value="" selected>any</option>
+        <option value="json">json</option>
+        <option value="txt">file paths</option>
+        <option value="urls">download URLs</option>
+    </select>
+</div>
 
 </div>
 
 <div class="row">
-  <div class="input-group mb-3 col-md-6">
-    <span class="input-group-text" id="basic-addon1">Added to the archive between</span>
+  <div class="input-group mb-3 col-md-6" title="Filter by last modified dates. Usually the last modified date indicates when files were added to the archive.">
+    <span class="input-group-text" id="basic-addon1">Added between</span>
     <input type="date" class="form-control" id="floatingInput3"  name="since_last_modified" value="{{since_last_modified|default_if_none:''}}">
     <span class="input-group-text" id="basic-addon1">and</span>
     <input type="date" class="form-control" id="floatingInput4"  name="before_last_modified" value="{{before_last_modified|default_if_none:''}}">
   </div>
 
   <div class="input-group mb-3 col-md-6">
-    <span class="input-group-text" id="basic-addon1">Data coverage between</span>
+    <span class="input-group-text" id="basic-addon1" title="Filter by time coverage dates. The dates covered by a dataset can often be identified from its file names or directory structure. 
+For example, a path such as /badc/ds/data/2014/04/29/... clearly contains a date, 
+and a filename like .../fesa_20250910_yx.dat includes a date encoded as a number. Not all data contains time coverage information.">Time coverage between</span>
     <input type="date" class="form-control" id="floatingInput5"  name="since_regex_date" value="{{since_regex_date|default_if_none:''}}">
     <span class="input-group-text" id="basic-addon1">and</span>
     <input type="date" class="form-control" id="floatingInput6"  name="before_regex_date" value="{{before_regex_date|default_if_none:''}}">
