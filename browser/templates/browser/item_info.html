@@ -40,5 +40,15 @@ This {{item_type}} is part of this dataset.
 <h2>Path Record</h2>
 <pre>{{path_record}}</pre>
 
+{% if on_tape %}
+    <p>This file is on tape.</p>
+    send to NLA restore system: <form method="post" action="{% url 'restore' %}">
+    {% csrf_token %}
+    <input type="hidden" name="tape_file_list" value="{{ path }}">
+    <input type="hidden" name="refer" value="{{ directory }}">
+    <input type="hidden" name="refer_type" value="file directory">
+    <button type="submit" name="confirm" value="true" class="btn btn-warning">Confirm Restore</button>
+</form>
+{% endif %}
 
 {% endblock %}

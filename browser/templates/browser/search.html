@@ -78,6 +78,16 @@ and a filename like .../fesa_20250910_yx.dat includes a date encoded as a number
 </form>
 
 <h2>Results:</h2>
+
+{% if tape_files %}
+Some of these files are on tape <form method="post" action="{% url 'restore_confirm' %}">
+    {% csrf_token %}
+    <input type="hidden" name="tape_file_list" value="{{ tape_files|join:',' }}">
+    <input type="hidden" name="refer_type" value="search results">
+    <button type="submit" class="btn btn-warning">Restore {{ tape_files|length }} files</button>
+</form>
+{% endif %}
+
 length: {{results|length}}<br/>
 <table class="table table-striped">
     <tr><th>Directory/Filename</th><th>Last modified</th></tr>

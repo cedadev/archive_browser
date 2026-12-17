@@ -480,6 +480,7 @@ def item_info(request):
     """View to display information about a file or directory."""
     path = request.GET.get("path")
     path_record = get_record(path)
+    directory = path_record["directory"]
     if path_record is None:
         render(request, 'browser/notfound.html', {"path": path}, status=404)
     if request.GET.get("json"):
@@ -488,7 +489,8 @@ def item_info(request):
     index_list = make_breadcrumbs(path)
     item_type = path_record["type"]
     if item_type == 'file':
-        obs_path = path_record["directory"]
+        obs_path = directory
+        on_tape = path_record.get("location") == ["on_tape"]
     elif item_type == 'link':
         obs_path = path_record["target"]
         target_record = get_record(path_record["target"])
@@ -502,7 +504,8 @@ def item_info(request):
     coll_record = json.dumps(collections_cache.get(obs_path), indent=4)
     proj_record = json.dumps(projects_cache.get(obs_path), indent=4)
     context = {"path_record": path_record, "obs": obs_record, "project": proj_record, 
-               "coll": coll_record, "item_type": item_type, "path": path, "index_list": index_list } 
+               "coll": coll_record, "item_type": item_type, "path": path, "index_list": index_list,
+               "on_tape": on_tape, "directory": directory} 
     return render(request, 'browser/item_info.html', context)
 
 
@@ -514,6 +517,37 @@ def storage_types(request):
     """
     return render(request, 'browser/storage_types.html')
 
+def _send_to_restore(tape_files):
+    """send files to the NLA restore system"""
+    # Here you would implement the logic to send the file list to the NLA restore system
+    print(f"Sending {len(tape_files)} files to NLA restore system: {tape_files}")
+    # For example, you might make an API call or write to a queue here
+    # This is just a placeholder for demonstration purposes
+    return True
+
+def restore(request):
+    """send files to the NLA restore system"""   
+    if request.method == "POST":
+        tape_file_list = request.POST.get("tape_file_list")
+        tape_files = tape_file_list.split(",") if tape_file_list else []  
+        refer = request.POST.get("refer", request.META.get('HTTP_REFERER', '/'))
+        refer_type = request.POST.get("refer_type", "search results")
+        print(f"Referer: {refer}")
+
+    _send_to_restore(tape_files)
+        # Here you would implement the logic to send the file list to the NLA restore system
+    return render(request, 'browser/restore_queued.html', 
+                  {"tape_files": tape_files, "refer": refer, "refer_type": refer_type})
+
+def restore_confirm(request):
+    """Take a list of files from a POST request and confirm they should be sent to the NLA restore system"""
+    if request.method == "POST":
+        tape_file_list = request.POST.get("tape_file_list")
+        tape_files = tape_file_list.split(",") if tape_file_list else []  
+        refer = request.META.get('HTTP_REFERER', '/')
+        refer_type = request.POST.get("refer_type", "search results")
+    return render(request, 'browser/restore_confirm.html', 
+                  {"tape_files": tape_files, "refer": refer, "refer_type": refer_type})
 
 def robots(request):
     return render(request, 'browser/robots.txt', content_type="text/plain")
@@ -576,6 +610,7 @@ def search(request, path="/"):
                           regex_date_before=before_regex_date,
                           item_type=item_type, size=10000))
 
+    tape_files = [file["path"] for file in files if file.get("location") == ["on_tape"]]
     
     if "format" in request.GET: 
         if request.GET.get("format") == "json":
@@ -592,7 +627,7 @@ def search(request, path="/"):
                                                    "since_last_modified": since_last_modified, 
                                                    "before_last_modified": before_last_modified, 
                                                    "since_regex_date": since_regex_date, "before_regex_date": before_regex_date,
-                                                   "item_type": item_type})
+                                                   "item_type": item_type, "tape_files": tape_files})
 
 def download(request):
     directory = request.GET.get("path")

@@ -1,0 +1,30 @@
+{% extends "browser/base.html" %}
+{% load static %}
+{% load humanize %}
+
+
+
+{% block innercontent %}
+<h2>ConfirmRestore</h2>
+
+<a href="{{ refer }}">Back to {{ refer_type }}</a><br/><br/>
+
+<h2>Files to restore:</h2>
+send to NLA restore system: <form method="post" action="{% url 'restore' %}">
+    {% csrf_token %}
+    <input type="hidden" name="tape_file_list" value="{{ tape_files|join:',' }}">
+    <input type="hidden" name="refer" value="{{ refer }}">
+    <input type="hidden" name="refer_type" value="{{ refer_type }}">
+    <button type="submit" name="confirm" value="true" class="btn btn-warning">Confirm Restore</button>
+</form>
+
+length: {{tape_files|length}}<br/>
+<table class="table table-striped">
+    <tr><th>Directory/Filename</th><th>Last modified</th></tr>
+{% for path in tape_files %}
+    <tr>
+        <td><code>{{ path }}</code></td>
+    </tr>
+{% endfor %}
+</table>
+{% endblock %}
